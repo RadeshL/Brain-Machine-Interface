@@ -1,0 +1,136 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=18mm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{siunitx}
+\usepackage{caption}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{float}
+\usepackage{fancyhdr}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{EEG Alpha-Rhythm Analysis}
+\lhead{BMI Assignment}
+\rfoot{\thepage}
+\setlength{\headheight}{14pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\captionsetup{font=small,labelfont=bf}
+
+\begin{document}
+
+\begin{center}
+{\Large \textbf{Analysis of Alpha-Rhythm Activity in Eyes-Open and Eyes-Closed EEG}}\\[4pt]
+{\large PhysioNet EEGBCI Dataset: Subject 1, Runs R01 and R02}
+\end{center}
+\vspace{2pt}
+\hrule
+\vspace{8pt}
+
+\section*{1. Objective and Method}
+The objective is to compare the occipital EEG activity recorded during eyes-open
+(R01) and eyes-closed (R02) conditions and to identify changes in the
+\SIrange{8}{13}{Hz} alpha band at channels O1, Oz and O2.
+
+\textbf{Dataset and preprocessing.} MNE-Python was used to download
+Subject~1, runs~1 and~2. Each EDF file contains \SI{61}{s} of recording sampled
+at \SI{160}{Hz}. The PhysioNet electrode labels were standardised to the MNE
+1010 montage, after which the O1, Oz and O2 channels were selected. The raw
+signals were then plotted for the first \SI{10}{s} of each run.
+
+\textbf{Frequency analysis.} Welch's periodogram was computed with a
+\SI{512}{sample} FFT over \SIrange{1}{40}{Hz}. Alpha power was obtained by
+integrating the Welch power spectral density (PSD) between 8 and
+\SI{13}{Hz} using the trapezoidal rule. Integrated values were converted to
+$\mu V^2$ by applying a factor of $10^{12}$, consistent with the V-to-$\mu$V
+signal conversion.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=70mm]{raw_signals.png}
+\caption{Raw time-domain EEG at O1, Oz and O2: first \SI{10}{s} of R01 (eyes open)
+and R02 (eyes closed).}
+\end{figure}
+
+\section*{2. Results: Time-Domain Signals}
+The raw traces show that the eyes-open and eyes-closed recordings differ in
+amplitude and rhythm. A clearer, slower occipital oscillatory pattern is visible
+in the eyes-closed trace, although the short 10-second window should be treated
+as a visual example rather than a complete statistical comparison.
+
+\newpage
+
+\section*{3. Power Spectra}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=112mm]{power_spectra.png}
+\caption{Welch power spectra for O1, Oz and O2. The shaded region marks the
+\SIrange{8}{13}{Hz} alpha band.}
+\end{figure}
+
+\section*{4. Quantitative Alpha-Band Comparison}
+\begin{table}[H]
+\centering
+\caption{Integrated alpha-band power in $\mu V^2$}
+\begin{tabular}{lrrr}
+\toprule
+Channel & Eyes open & Eyes closed & Change (\%) \\
+\midrule
+O1 & 223.62 & 3527.32 & 1477.35 \\
+Oz & 196.95 & 2688.12 & 1264.89 \\
+O2 & 201.92 & 3293.17 & 1530.96 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{alpha_comparison.png}
+\caption{Eyes-open versus eyes-closed integrated alpha power.}
+\end{figure}
+
+\newpage
+
+\section*{5. Interpretation of the Alpha-Band Change}
+The \SIrange{8}{13}{Hz} PSD component is higher for all three channels when the
+eyes are closed. This is the expected posterior alpha increase associated with
+relaxed wakefulness. The percentage change is largest at O2
+(1530.96\%), followed by O1 (1477.35\%) and Oz (1264.89\%) in the present
+analysis. The large percentages result from the small eyes-open alpha-power
+baseline in this one-subject, 61-second sample.
+
+The result is spatially consistent: occipital channels show a strong
+eyes-closed-to-eyes-open difference, and Oz represents the midline occipital
+reference location. A peak in the shaded band in the PSD plots confirms that
+the change is concentrated in the alpha range rather than a broad low-frequency
+shift.
+
+\section*{6. Shortened Reproducible Workflow}
+\begin{verbatim}
+files = eegbci.load_data(subject=1, runs=[1, 2])
+raw_open = mne.io.read_raw_edf(files[0], preload=True)
+raw_closed = mne.io.read_raw_edf(files[1], preload=True)
+channels = ['O1', 'Oz', 'O2']
+psd_open, freqs = raw_open.pick(channels).compute_psd(
+    method='welch', fmin=1, fmax=40, n_fft=512
+).get_data(return_freqs=True)
+alpha_mask = (freqs >= 8) & (freqs <= 13)
+\end{verbatim}
+
+\section*{7. Conclusion}
+Eyes closure produced an alpha-rhythm increase at O1, Oz and O2 in Subject~1.
+Integrated alpha power rose from 223.62, 196.95 and
+\SI{201.92}{\micro\volt\squared} in R01 to 3527.32, 2688.12 and
+\SI{3293.17}{\micro\volt\squared} in R02, respectively. This is consistent with
+alpha desynchronisation when eyes are open and alpha enhancement when eyes are
+closed. The finding is descriptive for one subject and one run per condition;
+it should not be interpreted as a group-level EEG effect.
+
+\vfill
+\noindent\textbf{Software:} Python, MNE-Python, NumPy, SciPy and Matplotlib.\\
+\textbf{Dataset:} PhysioNet EEG Motor Movement/Imagery Dataset, EEGBCI Subject~1.
+
+\end{document}
